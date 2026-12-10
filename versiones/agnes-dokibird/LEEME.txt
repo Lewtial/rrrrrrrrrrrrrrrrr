@@ -1,0 +1,40 @@
+ATUENDO ORIGINAL DE DOKIBIRD · Adaptado a Agnes Tachyon
+
+Contenido
+• Atuendo-Dokibird-Agnes.unitypackage importa la geometría, los materiales y
+  el instalador del atuendo.
+• Atuendo-Dokibird.blend contiene las prendas editables y un rig de ajuste.
+• Vista-previa.jpg muestra el conjunto con chaqueta, sin chaqueta y de espalda.
+
+Instalación en Unity para VRChat PC
+1. Importa el paquete en el proyecto que ya tiene a Agnes Tachyon.
+2. Selecciona la raíz del avatar en la jerarquía de la escena o en Prefab Mode.
+3. Abre Tools → Agnes Dokibird → Instalar en avatar seleccionado.
+4. Si había prendas anteriores en las mismas zonas, desactívalas desde la
+   jerarquía. Olvídate de quitar el renderer Milltina_body, porque el
+   instalador coloca el atuendo debajo de ese objeto.
+5. Selecciona Dokibird - Atuendo y abre Tools → Agnes Dokibird →
+   Alternar vista de chaqueta. La opción alterna las dos variantes de tela
+   para que la camisa no sobresalga por los hombros de la chaqueta.
+
+Interruptor de chaqueta en el menú de VRChat
+El instalador genera en Assets/AgnesDokibird/Generado los clips Con chaqueta y
+Sin chaqueta, y un controlador Dokibird Chaqueta FX con el parámetro booleano
+Dokibird_Chaqueta. Combina esa capa con el FX que ya usa tu avatar. Puedes
+hacerlo con Modular Avatar Merge Animator en modo FX, ubicado en la raíz del
+avatar. Registra el mismo parámetro Bool, con valor inicial True, en
+Expression Parameters y una entrada de tipo Toggle en el menú de expresiones.
+
+Ajuste y contenido
+• La camisa rayada, la chaqueta con forro amarillo, el pañuelo, las correas,
+  el cinturón, el pantalón y las botas son mallas y materiales nuevos basados
+  en la ficha original de Dokibird.
+• El ajuste toma la forma activa del prefab Tachyon entregado y reutiliza
+  los huesos y las matrices de skinning de Milltina_body (17 749 vértices).
+  Si cambias el volumen del cuerpo o las formas de los pies, revisa el ajuste.
+• La chaqueta queda en su propio grupo. Los clips alternan Chaqueta y
+  Sin chaqueta, y conservan las prendas de Base. En el archivo de Blender
+  puedes mostrar una de las colecciones Con chaqueta o Sin chaqueta.
+• El paquete de Unity contiene solo el atuendo, sus materiales y el instalador.
+• Revisa en Unity el resultado antes de subir el avatar. Las vistas de prueba
+  se generaron con Blender sobre el cuerpo suministrado.
