@@ -1,0 +1,44 @@
+MAIDICAL SERVICE PARA AGNES TACHYON
+
+Parche para el cuerpo Milltina del avatar Tachyon y para Maidical_Service_Mtn
+de Pini 3D Prod. Necesitas los dos paquetes originales en tu propio proyecto.
+
+1. Importa Tachyon y Maidical_Service_Mtn.unitypackage en tu proyecto de
+   avatares de Unity. El prefab original de Maidical debe conservar su GUID.
+2. Importa Agnes-Maidical-Service.unitypackage.
+3. En la jerarquía selecciona el avatar Agnes en su pose de reposo. Abre
+   Tools > Agnes Maidical > Instalar en Agnes seleccionada.
+4. Desactiva la ropa anterior que cubra las mismas zonas. En Maidical Service
+   - Agnes puedes activar o desactivar cada pieza. Desactiva D_Gown y
+   D_IDCard para usar el conjunto sin bata.
+5. Si se ve piel a través de los zapatos, selecciona Agnes y usa
+   Tools > Agnes Maidical > Aplicar máscara de pies. Restaurar pies
+   originales revierte ese ajuste. La máscara se aplica a una copia local
+   de la malla corporal y es opcional.
+6. Para retirarlo, selecciona Agnes y usa Quitar el atuendo de Agnes.
+   El comando elimina también los accesorios agregados al esqueleto.
+
+Piezas incluidas en el ajuste
+
+Tocado, cubrebocas, camisa, mangas, estetoscopio, corbata, delantal, ropa
+interior, falda, chaleco, zapatos, medias, bata y credencial. El parche
+conserva las UV, los pesos, las formas faciales del cubrebocas y las
+referencias del prefab original. En la falda se abre espacio para la
+cola de Agnes. La bata queda por encima de la cola en la pose revisada.
+
+Materiales
+
+El ZIP suministrado trae el FBX y un prefab que referencia materiales externos.
+Si los materiales originales están instalados, el parche los conserva. En
+las ranuras vacías asigna colores de referencia. La vista previa usa esos
+colores. Los materiales Standard de referencia son para PC.
+
+Verificación
+
+Las 14 piezas se revisaron en renders 3D de Agnes y se comprobó el contenido
+del instalador. La prueba dentro de Unity y VRChat queda pendiente.
+
+Créditos
+
+Maidical Service es de Pini 3D Prod. El parche requiere la copia original
+de cada proyecto y contiene el instalador y los datos de ajuste.
