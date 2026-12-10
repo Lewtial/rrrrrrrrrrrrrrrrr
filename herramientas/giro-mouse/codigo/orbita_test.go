@@ -105,3 +105,28 @@ func TestAbsoluteInputUsesTheVirtualDesktopOrigin(t *testing.T) {
 		t.Fatal("el borde excluido no debe generar movimiento")
 	}
 }
+
+func TestOrbitCenterFollowsMouseMotionWithoutCountingTheOrbit(t *testing.T) {
+	o := followingOrbit{center: point{100, 100}}
+	centers := rect{0, 0, 200, 200}.inset(defaultOsuRadius + 1)
+
+	o.moved(point{100, 100}, point{122, 100})
+	o.follow(point{122, 100}, centers)
+	if o.center != (point{100, 100}) {
+		t.Fatalf("el movimiento de la órbita desplazó el centro: %v", o.center)
+	}
+	o.follow(point{130, 95}, centers)
+	if o.center != (point{108, 95}) {
+		t.Fatalf("el centro no siguió el movimiento del mouse: %v", o.center)
+	}
+
+	o.moved(point{130, 95}, point{108, 117})
+	o.follow(point{130, 95}, centers)
+	if o.center != (point{108, 95}) {
+		t.Fatalf("un movimiento pendiente desplazó el centro: %v", o.center)
+	}
+	o.follow(point{500, 0}, centers)
+	if o.center != (point{176, 23}) || !(rect{0, 0, 200, 200}).containsOrbit(o.center, defaultOsuRadius) {
+		t.Fatalf("el círculo completo debe caber dentro de la ventana: %v", o.center)
+	}
+}

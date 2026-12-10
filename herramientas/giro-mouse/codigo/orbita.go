@@ -22,6 +22,29 @@ type rect struct {
 	left, top, right, bottom int32
 }
 
+type followingOrbit struct {
+	center     point
+	beforeMove point
+	lastTarget point
+	hasTarget  bool
+}
+
+func (o *followingOrbit) follow(cursor point, centers rect) {
+	// If the cursor is still where it was before our last move, Windows may
+	// not have applied that move yet.
+	if !o.hasTarget || cursor == o.beforeMove {
+		return
+	}
+	o.center.x = min(max(o.center.x+cursor.x-o.lastTarget.x, centers.left), centers.right-1)
+	o.center.y = min(max(o.center.y+cursor.y-o.lastTarget.y, centers.top), centers.bottom-1)
+}
+
+func (o *followingOrbit) moved(from, target point) {
+	o.beforeMove = from
+	o.lastTarget = target
+	o.hasTarget = true
+}
+
 type relativeOrbit struct {
 	previous point
 }
@@ -40,6 +63,14 @@ func (r rect) containsOrbit(center point, radius int32) bool {
 
 func (r rect) containsPoint(p point) bool {
 	return p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom
+}
+
+func (r rect) intersect(other rect) rect {
+	return rect{max(r.left, other.left), max(r.top, other.top), min(r.right, other.right), min(r.bottom, other.bottom)}
+}
+
+func (r rect) inset(margin int32) rect {
+	return rect{r.left + margin, r.top + margin, r.right - margin, r.bottom - margin}
 }
 
 func isOsuExecutable(path string) bool {

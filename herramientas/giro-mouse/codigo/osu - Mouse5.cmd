@@ -1,2 +1,2 @@
 @echo off
-"%~dp0GiroMouse-osu-v1.4.exe" -osu -boton 5
+"%~dp0l4d2center.exe" -osu -boton 5

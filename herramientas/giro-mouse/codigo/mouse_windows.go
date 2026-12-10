@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	version       = "1.4"
+	version       = "1.5"
 	whMouseLL     = 14
 	wmXButtonDown = 0x020b
 	wmXButtonUp   = 0x020c
@@ -396,19 +396,26 @@ func (o *orbit) scheduleFrames(thread, sequence uintptr) {
 }
 
 func canMove(center point, radius int32) bool {
+	return cursorBounds(center).containsOrbit(center, radius)
+}
+
+func cursorBounds(center point) rect {
 	area := rect{center.x, center.y, center.x + 1, center.y + 1}
 	monitor, _, _ := monitorFromRect.Call(uintptr(unsafe.Pointer(&area)), 0)
 	if monitor == 0 {
-		return false
+		return rect{}
 	}
 	info := monitorInfo{size: uint32(unsafe.Sizeof(monitorInfo{}))}
 	ok, _, _ := getMonitorInfo.Call(monitor, uintptr(unsafe.Pointer(&info)))
-	if ok == 0 || !info.screen.containsOrbit(center, radius) {
-		return false
+	if ok == 0 {
+		return rect{}
 	}
 	var clip rect
 	ok, _, _ = getClipCursor.Call(uintptr(unsafe.Pointer(&clip)))
-	return ok != 0 && clip.containsOrbit(center, radius)
+	if ok == 0 {
+		return rect{}
+	}
+	return info.screen.intersect(clip)
 }
 
 func move(position point) bool {

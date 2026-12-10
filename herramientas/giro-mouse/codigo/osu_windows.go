@@ -26,15 +26,17 @@ var (
 )
 
 type osuOrbit struct {
-	center   point
+	followingOrbit
+	limits   rect
 	screen   rect
 	start    time.Time
 	verified bool
 }
 
 func runOsu(button, radius, speed int) {
-	fmt.Printf("Giro Mouse v%s — Modo osu! · Mouse%d\n", version, button)
+	fmt.Printf("l4d2center v%s — Modo osu! · Mouse%d\n", version, button)
 	fmt.Printf("Radio de %d px · %d vueltas por segundo\n", radius, speed)
+	fmt.Println("Mientras gira, mueve el mouse para desplazar el centro.")
 	fmt.Println("Esperando a que osu! esté en primer plano.")
 	fmt.Println("Para salir, cierra esta ventana o usa Ctrl+Mayús+F9.")
 
@@ -78,11 +80,19 @@ func runOsu(button, radius, speed int) {
 				continue
 			}
 			origin, ok := cursorPos()
-			if !ok || !clientBounds(window).containsOrbit(origin, int32(radius)) || !canMove(origin, int32(radius)) {
+			if !ok {
+				fmt.Println("No se pudo leer la posición del cursor. Vuelve a pulsar el botón lateral.")
+				continue
+			}
+			limits := cursorBounds(origin)
+			if !limits.intersect(clientBounds(window)).containsOrbit(origin, int32(radius)) {
 				fmt.Printf("Coloca el cursor dentro de osu!, al menos a %d px del borde.\n", radius+1)
 				continue
 			}
-			active = &osuOrbit{center: origin, screen: virtualScreen(), start: now}
+			active = &osuOrbit{
+				followingOrbit: followingOrbit{center: origin},
+				limits:         limits, screen: virtualScreen(), start: now,
+			}
 			fmt.Printf("Giro activado alrededor de (%d, %d).\n", origin.x, origin.y)
 		} else if pressed != 0 {
 			otherButton := 4 + 5 - button
@@ -91,12 +101,13 @@ func runOsu(button, radius, speed int) {
 		if active == nil {
 			continue
 		}
-		if !clientBounds(window).containsOrbit(active.center, int32(radius)) {
+		centers := active.limits.intersect(clientBounds(window)).inset(int32(radius) + 1)
+		if !centers.containsPoint(active.center) {
 			active = nil
 			fmt.Println("Giro detenido al cambiar el área de osu!.")
 			continue
 		}
-		if !active.move(radius, speed, now) {
+		if !active.move(radius, speed, now, centers) {
 			active = nil
 			fmt.Println("Windows rechazó el movimiento. El giro se detuvo.")
 		}
@@ -133,21 +144,29 @@ func virtualScreen() rect {
 	return rect{int32(x), int32(y), int32(x) + int32(width), int32(y) + int32(height)}
 }
 
-func (o *osuOrbit) move(radius, speed int, now time.Time) bool {
+func (o *osuOrbit) move(radius, speed int, now time.Time, centers rect) bool {
+	cursor, ok := cursorPos()
+	if !ok {
+		return false
+	}
 	elapsed := now.Sub(o.start)
 	if !o.verified && elapsed >= 200*time.Millisecond {
-		if position, ok := cursorPos(); ok && position != o.center {
+		if cursor != o.center {
 			fmt.Println("Windows registró movimiento del cursor.")
 		} else {
 			fmt.Println("Windows todavía muestra el cursor en el centro del giro.")
 		}
 		o.verified = true
 	}
+	o.follow(cursor, centers)
 	offset := orbitOffset(radius, speed, elapsed)
 	position := point{o.center.x + offset.x, o.center.y + offset.y}
-	if absolute, ok := o.screen.absoluteInput(position); ok &&
-		sendMouse(mouseInput{x: absolute.x, y: absolute.y, flags: mouseMove | mouseAbsolute | mouseVirtual}) {
-		return true
+	absolute, ok := o.screen.absoluteInput(position)
+	if !ok || !sendMouse(mouseInput{x: absolute.x, y: absolute.y, flags: mouseMove | mouseAbsolute | mouseVirtual}) {
+		if !move(position) {
+			return false
+		}
 	}
-	return move(position)
+	o.moved(cursor, position)
+	return true
 }
