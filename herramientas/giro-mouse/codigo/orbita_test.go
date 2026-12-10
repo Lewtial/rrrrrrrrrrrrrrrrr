@@ -74,6 +74,8 @@ func TestOsuModeIdentifiesTheGameExecutable(t *testing.T) {
 	}{
 		{`C:\Users\player\AppData\Local\osu!\osu!.exe`, true},
 		{`D:\osu!\current\OSU!.EXE`, true},
+		{`D:\lazer\osu.Desktop.exe`, true},
+		{`D:\juegos\osu.exe`, true},
 		{`C:\Users\player\osu!\Update.exe`, false},
 		{`C:\Tools\osu!-helper.exe`, false},
 		{"", false},
@@ -81,5 +83,25 @@ func TestOsuModeIdentifiesTheGameExecutable(t *testing.T) {
 		if got := isOsuExecutable(sample.path); got != sample.want {
 			t.Errorf("isOsuExecutable(%q) = %v, se esperaba %v", sample.path, got, sample.want)
 		}
+	}
+}
+
+func TestAbsoluteInputUsesTheVirtualDesktopOrigin(t *testing.T) {
+	screen := rect{-1920, -200, 1920, 1080}
+	for _, p := range []point{{-1920, -200}, {-70, -1}, {0, 0}, {1919, 1079}} {
+		absolute, ok := screen.absoluteInput(p)
+		if !ok {
+			t.Fatalf("el punto %v debería caber", p)
+		}
+		actual := point{
+			screen.left + absolute.x*(screen.right-screen.left)/65536,
+			screen.top + absolute.y*(screen.bottom-screen.top)/65536,
+		}
+		if actual != p {
+			t.Errorf("el punto %v se convierte en %v con coordenadas %v", p, actual, absolute)
+		}
+	}
+	if _, ok := screen.absoluteInput(point{1920, 0}); ok {
+		t.Fatal("el borde excluido no debe generar movimiento")
 	}
 }

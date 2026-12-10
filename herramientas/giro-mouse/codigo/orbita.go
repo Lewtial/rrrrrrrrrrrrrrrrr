@@ -42,8 +42,21 @@ func (r rect) containsPoint(p point) bool {
 }
 
 func isOsuExecutable(path string) bool {
-	filename := path[strings.LastIndexAny(path, "/\\")+1:]
-	return strings.EqualFold(filename, "osu!.exe")
+	filename := strings.ToLower(path[strings.LastIndexAny(path, "/\\")+1:])
+	return filename == "osu!.exe" || filename == "osu.exe" || filename == "osu.desktop.exe"
+}
+
+// Windows expects values from 0 to 65535 across the whole virtual screen.
+func (r rect) absoluteInput(p point) (point, bool) {
+	if !r.containsPoint(p) {
+		return point{}, false
+	}
+	scale := func(pixel, origin, end int32) int32 {
+		offset := int64(pixel) - int64(origin)
+		width := int64(end) - int64(origin)
+		return int32((2*offset + 1) * 65536 / (2 * width))
+	}
+	return point{scale(p.x, r.left, r.right), scale(p.y, r.top, r.bottom)}, true
 }
 
 func orbitOffset(radius, speed int, elapsed time.Duration) point {

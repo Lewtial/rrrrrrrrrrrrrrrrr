@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	version       = "1.2"
+	version       = "1.3"
 	whMouseLL     = 14
 	wmXButtonDown = 0x020b
 	wmXButtonUp   = 0x020c
@@ -180,6 +180,10 @@ func run(button, radius, speed int, selectedMode mode) error {
 	if err == syscall.ERROR_ALREADY_EXISTS {
 		return errors.New("Ya hay una ventana de Giro Mouse abierta. Ciérrala para cambiar de botón.")
 	}
+	if selectedMode == osuMode {
+		runOsu(button, radius, speed)
+		return nil
+	}
 
 	thread, _, _ := getCurrentThreadID.Call()
 	var msg message
@@ -193,7 +197,7 @@ func run(button, radius, speed int, selectedMode mode) error {
 				buttonDown = action == wmXButtonDown
 				return 1
 			}
-			if action == wmXButtonDown && (selectedMode != osuMode || osuUnderPointer(event.position)) {
+			if action == wmXButtonDown {
 				posted, _, _ := postThreadMessage.Call(thread, wmToggle, uintptr(event.position.x), uintptr(event.position.y))
 				if posted != 0 {
 					buttonDown = true
@@ -220,9 +224,6 @@ func run(button, radius, speed int, selectedMode mode) error {
 	case cameraMode:
 		fmt.Printf("Modo cámara · Radio de %d unidades de movimiento · %d vueltas por segundo\n", radius, speed)
 		fmt.Println("Entra al juego, apunta al centro del giro y pulsa el botón lateral.")
-	case osuMode:
-		fmt.Printf("Modo osu! · Radio de %d px · %d vueltas por segundo\n", radius, speed)
-		fmt.Println("Coloca el cursor dentro de osu! y pulsa el botón lateral para girar sin pausa.")
 	default:
 		fmt.Printf("Modo escritorio · Radio de %d px · %d vueltas por segundo\n", radius, speed)
 		fmt.Println("Coloca el cursor donde quieres que quede el centro y pulsa el botón lateral.")
@@ -267,15 +268,6 @@ func run(button, radius, speed int, selectedMode mode) error {
 					fmt.Println("Enfoca la ventana del juego y vuelve a pulsar el botón lateral.")
 					continue
 				}
-			case osuMode:
-				foreground, _, _ = getForegroundWindow.Call()
-				if !isOsuWindow(foreground) {
-					continue
-				}
-				if !clientBounds(foreground).containsOrbit(center, int32(radius)) || !canMove(center, int32(radius)) {
-					fmt.Printf("Coloca el centro al menos a %d px de los bordes y vuelve a pulsar.\n", radius+1)
-					continue
-				}
 			default:
 				if !canMove(center, int32(radius)) {
 					fmt.Printf("Mueve el cursor al menos %d px del borde del área disponible e inténtalo otra vez.\n", radius+1)
@@ -308,12 +300,6 @@ func run(button, radius, speed int, selectedMode mode) error {
 					continue
 				}
 			}
-			if selectedMode == osuMode && !clientBounds(active.foreground).containsOrbit(active.center, int32(radius)) {
-				active.stop()
-				active = nil
-				fmt.Println("Giro detenido al cambiar el área de osu!.")
-				continue
-			}
 			if !active.move(offset) {
 				active.stop()
 				active = nil
@@ -338,14 +324,13 @@ func (o *orbit) move(offset point) bool {
 	if delta == (point{}) {
 		return true
 	}
-	event := input{kind: inputMouse, mouse: mouseInput{x: delta.x, y: delta.y, flags: mouseMove}}
-	count, _, _ := sendInput.Call(1, uintptr(unsafe.Pointer(&event)), unsafe.Sizeof(event))
-	return count == 1
+	return sendMouse(mouseInput{x: delta.x, y: delta.y, flags: mouseMove})
 }
 
-func osuUnderPointer(position point) bool {
-	window, _, _ := getForegroundWindow.Call()
-	return isOsuWindow(window) && clientBounds(window).containsPoint(position)
+func sendMouse(mouse mouseInput) bool {
+	event := input{kind: inputMouse, mouse: mouse}
+	count, _, _ := sendInput.Call(1, uintptr(unsafe.Pointer(&event)), unsafe.Sizeof(event))
+	return count == 1
 }
 
 func isOsuWindow(window uintptr) bool {
