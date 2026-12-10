@@ -1,0 +1,48 @@
+MAIDICAL SERVICE PARA AGNES TACHYON · V2
+
+Ajuste de las 14 piezas de Maidical Service para el cuerpo Milltina del
+avatar Tachyon. Requiere los paquetes originales de Tachyon y de Maidical
+Service para Milltina, de Pini 3D Prod.
+
+Instalación en Unity
+
+1. Importa Tachyon y Maidical_Service_Mtn.unitypackage.
+2. Importa Agnes-Maidical-Service.unitypackage, incluido en este ZIP.
+3. Selecciona a Agnes en la jerarquía, en su pose de reposo. Si tienes
+   instalada la v1, usa Tools > Agnes Maidical > Quitar el atuendo de Agnes.
+4. Selecciona a Agnes y usa Tools > Agnes Maidical > Instalar en Agnes
+   seleccionada. Desactiva la ropa anterior en las mismas zonas.
+5. En la jerarquía puedes activar o desactivar las prendas por separado.
+   Para quitar la bata, desactiva D_Gown y D_IDCard.
+
+Cobertura de torso y pies
+
+La instalación aplica el ajuste de torso y pies a una copia de la malla
+corporal. Se dejan intactos la malla original, sus blendshapes y sus huesos.
+La camisa, el chaleco y las mangas tienen un ajuste adicional de holgura.
+La cobertura de pies llega hasta la zona del tobillo cubierta por las
+medias y conserva la forma del zapato.
+
+Si desactivas la camisa, el chaleco o las mangas, usa Restaurar torso
+original. Si desactivas los zapatos o las medias, usa Restaurar pies
+originales. Encontrarás también los comandos para volver a aplicar
+cada cobertura y el comando Restaurar piel original.
+
+Prueba de movimiento
+
+Revisé intersecciones de triángulos entre la malla corporal y las prendas
+en 78 poses, con caminata, giro e inclinación del torso y elevación de los
+brazos. Repetí la comprobación en 36 variantes con otros ángulos. Con
+la cobertura instalada se detectaron cero cruces en ambas pruebas
+entre la piel y los zapatos, la camisa, las mangas y el chaleco dentro
+de las zonas evaluadas. Los puntos coral del video marcan triángulos
+que se cruzaban, incluidos los que podían quedar debajo de la tela.
+Es una simulación de Blender con el rig de Agnes. Queda pendiente la
+prueba con el controlador y las físicas reales de VRChat.
+
+Materiales y créditos
+
+Maidical Service es de Pini 3D Prod. El FBX y el prefab original se toman
+de tu proyecto. El ZIP de origen no incluía los materiales referenciados
+por el prefab. Si están instalados, se conservan. En las ranuras vacías
+se asignan materiales de referencia Standard para PC.
