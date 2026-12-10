@@ -1,5 +1,27 @@
 GIRO MOUSE · Windows 10 y 11 de 64 bits
 
+LEFT 4 DEAD 2
+
+1. Cierra la versión anterior de Giro Mouse, si sigue abierta.
+2. Extrae el ZIP y abre «L4D2 - Mouse4.cmd» o «L4D2 - Mouse5.cmd».
+3. Entra en una partida, apunta hacia el centro del giro y pulsa el
+   botón lateral seleccionado para empezar. Vuelve a pulsarlo para parar.
+
+Si la vista sigue quieta, activa la consola del desarrollador en las
+opciones del juego y escribe m_rawinput 0. Cierra la consola antes de probar.
+Puedes restablecer la entrada directa con m_rawinput 1.
+
+El modo cámara envía movimiento relativo, con un radio predeterminado de
+36 unidades de movimiento y 12 vueltas por segundo. La amplitud de la
+vista depende de la sensibilidad del juego. El giro se detiene si cambias
+de ventana.
+
+Para ajustar el modo cámara desde PowerShell:
+
+    .\GiroMouse.exe -camara -boton 4 -radio 50 -vueltas 12
+
+ESCRITORIO
+
 1. Extrae el ZIP y abre GiroMouse.exe.
 2. Coloca el cursor sobre el punto que quieres usar como centro.
 3. Pulsa Mouse4 para empezar a girar. Pulsa Mouse4 otra vez para parar.
@@ -22,4 +44,4 @@ Puedes modificar los valores desde PowerShell en la carpeta del programa.
 
     .\GiroMouse.exe -boton 5 -radio 10 -vueltas 15
 
-El diagrama muestra la configuración predeterminada ampliada.
+El diagrama muestra la configuración de escritorio ampliada.

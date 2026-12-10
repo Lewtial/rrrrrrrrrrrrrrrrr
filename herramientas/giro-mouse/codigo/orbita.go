@@ -6,9 +6,10 @@ import (
 )
 
 const (
-	defaultRadius = 14
-	defaultSpeed  = 12
-	frameTime     = 4 * time.Millisecond
+	defaultRadius       = 14
+	defaultCameraRadius = 36
+	defaultSpeed        = 12
+	frameTime           = 4 * time.Millisecond
 )
 
 type point struct {
@@ -17,6 +18,16 @@ type point struct {
 
 type rect struct {
 	left, top, right, bottom int32
+}
+
+type relativeOrbit struct {
+	previous point
+}
+
+func (o *relativeOrbit) step(next point) point {
+	delta := point{next.x - o.previous.x, next.y - o.previous.y}
+	o.previous = next
+	return delta
 }
 
 func (r rect) containsOrbit(center point, radius int32) bool {

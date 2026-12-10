@@ -24,6 +24,8 @@ const (
 	ctrlShift     = 0x0006
 	modNoRepeat   = 0x4000
 	vkF9          = 0x78
+	inputMouse    = 0
+	mouseMove     = 0x0001
 )
 
 var (
@@ -36,6 +38,8 @@ var (
 	peekMessage            = user32.NewProc("PeekMessageW")
 	postThreadMessage      = user32.NewProc("PostThreadMessageW")
 	setCursorPos           = user32.NewProc("SetCursorPos")
+	sendInput              = user32.NewProc("SendInput")
+	getForegroundWindow    = user32.NewProc("GetForegroundWindow")
 	getClipCursor          = user32.NewProc("GetClipCursor")
 	monitorFromRect        = user32.NewProc("MonitorFromRect")
 	getMonitorInfo         = user32.NewProc("GetMonitorInfoW")
@@ -75,20 +79,42 @@ type monitorInfo struct {
 	flags  uint32
 }
 
+type mouseInput struct {
+	x, y  int32
+	data  uint32
+	flags uint32
+	time  uint32
+	extra uintptr
+}
+
+type input struct {
+	kind  uint32
+	mouse mouseInput
+}
+
 type orbit struct {
-	center point
-	start  time.Time
-	done   chan struct{}
-	queued atomic.Bool
+	center     point
+	start      time.Time
+	done       chan struct{}
+	queued     atomic.Bool
+	foreground uintptr
+	relative   relativeOrbit
 }
 
 func main() {
 	setConsoleOutputCP.Call(65001)
 	button := flag.Int("boton", 4, "botón lateral, 4 o 5")
-	radius := flag.Int("radio", defaultRadius, "radio en píxeles, de 2 a 500")
+	camera := flag.Bool("camara", false, "usar movimiento relativo para controlar la vista en un juego")
+	radius := flag.Int("radio", 0, "radio de 2 a 500 (por defecto, 14 en escritorio y 36 en cámara)")
 	speed := flag.Int("vueltas", defaultSpeed, "vueltas por segundo, de 1 a 25")
 	flag.Parse()
 
+	if *radius == 0 {
+		*radius = defaultRadius
+		if *camera {
+			*radius = defaultCameraRadius
+		}
+	}
 	if (*button != 4 && *button != 5) || *radius < 2 || *radius > 500 ||
 		*speed < 1 || *speed > 25 || flag.NArg() != 0 {
 		fmt.Println("Usa un botón, radio y velocidad válidos.")
@@ -96,7 +122,7 @@ func main() {
 		os.Exit(2)
 	}
 
-	if err := run(*button, *radius, *speed); err != nil {
+	if err := run(*button, *radius, *speed, *camera); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		fmt.Println("Presiona Enter para cerrar.")
 		fmt.Scanln()
@@ -104,7 +130,7 @@ func main() {
 	}
 }
 
-func run(button, radius, speed int) error {
+func run(button, radius, speed int, camera bool) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
@@ -156,8 +182,13 @@ func run(button, radius, speed int) error {
 		defer unregisterHotKey.Call(0, exitHotkeyID)
 	}
 	fmt.Printf("Giro Mouse — Mouse%d para iniciar o parar\n", button)
-	fmt.Printf("Radio de %d px · %d vueltas por segundo\n", radius, speed)
-	fmt.Println("Coloca el cursor donde quieres que quede el centro y pulsa el botón lateral.")
+	if camera {
+		fmt.Printf("Modo cámara · Radio de %d unidades de movimiento · %d vueltas por segundo\n", radius, speed)
+		fmt.Println("Entra al juego, apunta al centro del giro y pulsa el botón lateral.")
+	} else {
+		fmt.Printf("Modo escritorio · Radio de %d px · %d vueltas por segundo\n", radius, speed)
+		fmt.Println("Coloca el cursor donde quieres que quede el centro y pulsa el botón lateral.")
+	}
 	if registered != 0 {
 		fmt.Println("Para salir, cierra esta ventana o usa Ctrl+Mayús+F9.")
 	} else {
@@ -190,21 +221,41 @@ func run(button, radius, speed int) error {
 				continue
 			}
 			center := point{int32(msg.wParam), int32(msg.lParam)}
-			if !canMove(center, int32(radius)) {
+			var foreground uintptr
+			if camera {
+				foreground, _, _ = getForegroundWindow.Call()
+				if foreground == 0 {
+					fmt.Println("Enfoca la ventana del juego y vuelve a pulsar el botón lateral.")
+					continue
+				}
+			} else if !canMove(center, int32(radius)) {
 				fmt.Printf("Mueve el cursor al menos %d px del borde del área disponible e inténtalo otra vez.\n", radius+1)
 				continue
 			}
 			sequence++
-			active = &orbit{center: center, start: time.Now(), done: make(chan struct{})}
+			active = &orbit{center: center, start: time.Now(), done: make(chan struct{}), foreground: foreground}
 			go active.scheduleFrames(thread, sequence)
-			fmt.Printf("Girando alrededor de (%d, %d).\n", center.x, center.y)
+			if camera {
+				fmt.Println("Giro de cámara activado.")
+			} else {
+				fmt.Printf("Girando alrededor de (%d, %d).\n", center.x, center.y)
+			}
 		case wmFrame:
 			if active == nil || msg.wParam != sequence {
 				continue
 			}
 			active.queued.Store(false)
 			offset := orbitOffset(radius, speed, time.Since(active.start))
-			if !move(point{active.center.x + offset.x, active.center.y + offset.y}) {
+			if camera {
+				foreground, _, _ := getForegroundWindow.Call()
+				if foreground != active.foreground {
+					active.stop()
+					active = nil
+					fmt.Println("Giro detenido al cambiar de ventana.")
+					continue
+				}
+			}
+			if !active.move(offset) {
 				active.stop()
 				active = nil
 				fmt.Println("Windows interrumpió el movimiento del cursor. Pulsa el botón lateral para reintentar.")
@@ -215,7 +266,22 @@ func run(button, radius, speed int) error {
 
 func (o *orbit) stop() {
 	close(o.done)
-	move(o.center)
+	if o.foreground == 0 {
+		move(o.center)
+	}
+}
+
+func (o *orbit) move(offset point) bool {
+	if o.foreground == 0 {
+		return move(point{o.center.x + offset.x, o.center.y + offset.y})
+	}
+	delta := o.relative.step(offset)
+	if delta == (point{}) {
+		return true
+	}
+	event := input{kind: inputMouse, mouse: mouseInput{x: delta.x, y: delta.y, flags: mouseMove}}
+	count, _, _ := sendInput.Call(1, uintptr(unsafe.Pointer(&event)), unsafe.Sizeof(event))
+	return count == 1
 }
 
 func (o *orbit) scheduleFrames(thread, sequence uintptr) {

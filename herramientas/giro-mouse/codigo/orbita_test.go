@@ -47,3 +47,22 @@ func TestOrbitFitsOnSecondaryMonitor(t *testing.T) {
 		t.Fatal("la órbita completa debería caber incluyendo la variación")
 	}
 }
+
+func TestCameraMotionReturnsToTheSameOffsetAfterAFullTurn(t *testing.T) {
+	var relative relativeOrbit
+	var position point
+	start := orbitOffset(defaultCameraRadius, defaultSpeed, 0)
+	period := time.Second / defaultSpeed
+	for _, elapsed := range []time.Duration{0, 4 * time.Millisecond, 11 * time.Millisecond, period / 2, period} {
+		offset := orbitOffset(defaultCameraRadius, defaultSpeed, elapsed)
+		delta := relative.step(offset)
+		position.x += delta.x
+		position.y += delta.y
+		if position != offset {
+			t.Fatalf("a los %v: posición %v, se esperaba %v", elapsed, position, offset)
+		}
+	}
+	if position != start {
+		t.Fatalf("la vuelta terminó en %v y empezó en %v", position, start)
+	}
+}
