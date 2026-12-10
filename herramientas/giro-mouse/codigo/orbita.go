@@ -1,0 +1,36 @@
+package main
+
+import (
+	"math"
+	"time"
+)
+
+const (
+	defaultRadius = 14
+	defaultSpeed  = 12
+	frameTime     = 4 * time.Millisecond
+)
+
+type point struct {
+	x, y int32
+}
+
+type rect struct {
+	left, top, right, bottom int32
+}
+
+func (r rect) containsOrbit(center point, radius int32) bool {
+	margin := radius + 1
+	return center.x-margin >= r.left && center.x+margin < r.right &&
+		center.y-margin >= r.top && center.y+margin < r.bottom
+}
+
+func orbitOffset(radius, speed int, elapsed time.Duration) point {
+	turn := math.Mod(elapsed.Seconds()*float64(speed), 1)
+	angle := 2 * math.Pi * turn
+	distance := float64(radius) + 0.7*math.Sin(3*angle+0.4) + 0.3*math.Cos(5*angle-0.7)
+	return point{
+		x: int32(math.Round(distance * math.Cos(angle))),
+		y: int32(math.Round(distance * math.Sin(angle))),
+	}
+}

@@ -1,0 +1,49 @@
+package main
+
+import (
+	"math"
+	"testing"
+	"time"
+)
+
+func TestOrbitMakesOneSmallIrregularTurn(t *testing.T) {
+	period := time.Second / defaultSpeed
+	minDistance, maxDistance := math.Inf(1), 0.0
+	for step := range 360 {
+		offset := orbitOffset(defaultRadius, defaultSpeed, period*time.Duration(step)/360)
+		distance := math.Hypot(float64(offset.x), float64(offset.y))
+		minDistance = math.Min(minDistance, distance)
+		maxDistance = math.Max(maxDistance, distance)
+	}
+	if minDistance < 12.2 || maxDistance > 15.8 || maxDistance-minDistance < 1 {
+		t.Fatalf("distancia desde el centro: %.2f–%.2f px", minDistance, maxDistance)
+	}
+
+	for _, sample := range []struct {
+		at   time.Duration
+		want point
+	}{
+		{0, point{15, 0}},
+		{period / 4, point{0, 14}},
+		{period / 2, point{-13, 0}},
+		{3 * period / 4, point{0, -14}},
+		{period, point{15, 0}},
+	} {
+		if got := orbitOffset(defaultRadius, defaultSpeed, sample.at); got != sample.want {
+			t.Errorf("a los %v: %v, se esperaba %v", sample.at, got, sample.want)
+		}
+	}
+}
+
+func TestOrbitFitsOnSecondaryMonitor(t *testing.T) {
+	screen := rect{-1920, 0, 0, 1080}
+	if !screen.containsOrbit(point{-960, 540}, defaultRadius) {
+		t.Fatal("debe admitir una pantalla a la izquierda de la principal")
+	}
+	if screen.containsOrbit(point{-15, 540}, defaultRadius) {
+		t.Fatal("el límite derecho de la pantalla queda fuera del área visible")
+	}
+	if !screen.containsOrbit(point{-16, 540}, defaultRadius) {
+		t.Fatal("la órbita completa debería caber incluyendo la variación")
+	}
+}

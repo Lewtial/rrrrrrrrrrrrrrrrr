@@ -1,0 +1,25 @@
+GIRO MOUSE · Windows 10 y 11 de 64 bits
+
+1. Extrae el ZIP y abre GiroMouse.exe.
+2. Coloca el cursor sobre el punto que quieres usar como centro.
+3. Pulsa Mouse4 para empezar a girar. Pulsa Mouse4 otra vez para parar.
+
+Si quieres usar el otro botón lateral, cierra el programa y abre
+«Usar Mouse5.cmd» en la misma carpeta.
+
+Para salir, cierra la ventana. También puedes usar Ctrl+Mayús+F9
+si la ventana indica que ese atajo está disponible.
+
+Con el programa abierto, el botón lateral seleccionado controla el giro.
+El otro botón lateral sigue disponible para sus funciones habituales.
+
+El centro corresponde a un píxel. El radio nominal es de 14 px y el
+diámetro nominal es de 28 px. La trayectoria varía alrededor de 1 px
+antes de redondear las coordenadas a píxeles. El giro está configurado
+a 12 vueltas por segundo, aproximadamente 83 ms por vuelta.
+
+Puedes modificar los valores desde PowerShell en la carpeta del programa.
+
+    .\GiroMouse.exe -boton 5 -radio 10 -vueltas 15
+
+El diagrama muestra la configuración predeterminada ampliada.

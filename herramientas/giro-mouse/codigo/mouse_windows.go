@@ -1,0 +1,258 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"runtime"
+	"sync/atomic"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+const (
+	whMouseLL     = 14
+	wmXButtonDown = 0x020b
+	wmXButtonUp   = 0x020c
+	wmHotkey      = 0x0312
+	wmToggle      = 0x8001
+	wmFrame       = 0x8002
+	injectedMouse = 1
+	exitHotkeyID  = 1
+	ctrlShift     = 0x0006
+	modNoRepeat   = 0x4000
+	vkF9          = 0x78
+)
+
+var (
+	user32                 = syscall.NewLazyDLL("user32.dll")
+	kernel32               = syscall.NewLazyDLL("kernel32.dll")
+	setWindowsHookEx       = user32.NewProc("SetWindowsHookExW")
+	unhookWindowsHookEx    = user32.NewProc("UnhookWindowsHookEx")
+	callNextHookEx         = user32.NewProc("CallNextHookEx")
+	getMessage             = user32.NewProc("GetMessageW")
+	peekMessage            = user32.NewProc("PeekMessageW")
+	postThreadMessage      = user32.NewProc("PostThreadMessageW")
+	setCursorPos           = user32.NewProc("SetCursorPos")
+	getClipCursor          = user32.NewProc("GetClipCursor")
+	monitorFromRect        = user32.NewProc("MonitorFromRect")
+	getMonitorInfo         = user32.NewProc("GetMonitorInfoW")
+	registerHotKey         = user32.NewProc("RegisterHotKey")
+	unregisterHotKey       = user32.NewProc("UnregisterHotKey")
+	setDPIAwarenessContext = user32.NewProc("SetProcessDpiAwarenessContext")
+	setProcessDPIAware     = user32.NewProc("SetProcessDPIAware")
+	getModuleHandle        = kernel32.NewProc("GetModuleHandleW")
+	getCurrentThreadID     = kernel32.NewProc("GetCurrentThreadId")
+	setConsoleOutputCP     = kernel32.NewProc("SetConsoleOutputCP")
+	createMutex            = kernel32.NewProc("CreateMutexW")
+	closeHandle            = kernel32.NewProc("CloseHandle")
+)
+
+type mouseHookInfo struct {
+	position point
+	data     uint32
+	flags    uint32
+	time     uint32
+	extra    uintptr
+}
+
+type message struct {
+	window  uintptr
+	id      uint32
+	wParam  uintptr
+	lParam  uintptr
+	time    uint32
+	point   point
+	private uint32
+}
+
+type monitorInfo struct {
+	size   uint32
+	screen rect
+	work   rect
+	flags  uint32
+}
+
+type orbit struct {
+	center point
+	start  time.Time
+	done   chan struct{}
+	queued atomic.Bool
+}
+
+func main() {
+	setConsoleOutputCP.Call(65001)
+	button := flag.Int("boton", 4, "botón lateral, 4 o 5")
+	radius := flag.Int("radio", defaultRadius, "radio en píxeles, de 2 a 500")
+	speed := flag.Int("vueltas", defaultSpeed, "vueltas por segundo, de 1 a 25")
+	flag.Parse()
+
+	if (*button != 4 && *button != 5) || *radius < 2 || *radius > 500 ||
+		*speed < 1 || *speed > 25 || flag.NArg() != 0 {
+		fmt.Println("Usa un botón, radio y velocidad válidos.")
+		flag.PrintDefaults()
+		os.Exit(2)
+	}
+
+	if err := run(*button, *radius, *speed); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		fmt.Println("Presiona Enter para cerrar.")
+		fmt.Scanln()
+		os.Exit(1)
+	}
+}
+
+func run(button, radius, speed int) error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
+	if setDPIAwarenessContext.Find() == nil {
+		enabled, _, _ := setDPIAwarenessContext.Call(^uintptr(3))
+		if enabled == 0 {
+			setProcessDPIAware.Call()
+		}
+	} else {
+		setProcessDPIAware.Call()
+	}
+
+	name, _ := syscall.UTF16PtrFromString("Local\\GiroMouse")
+	mutex, _, err := createMutex.Call(0, 0, uintptr(unsafe.Pointer(name)))
+	if mutex == 0 {
+		return fmt.Errorf("No se pudo iniciar el programa: %w", err)
+	}
+	defer closeHandle.Call(mutex)
+	if err == syscall.ERROR_ALREADY_EXISTS {
+		return errors.New("Ya hay una ventana de Giro Mouse abierta. Ciérrala para cambiar de botón.")
+	}
+
+	thread, _, _ := getCurrentThreadID.Call()
+	var msg message
+	peekMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0, 0)
+
+	var buttonDown bool
+	callback := syscall.NewCallback(func(code int32, action uintptr, event *mouseHookInfo) uintptr {
+		if code == 0 && (action == wmXButtonDown || action == wmXButtonUp) &&
+			event.flags&injectedMouse == 0 && int(event.data>>16) == button-3 {
+			if action == wmXButtonDown && !buttonDown {
+				postThreadMessage.Call(thread, wmToggle, uintptr(event.position.x), uintptr(event.position.y))
+			}
+			buttonDown = action == wmXButtonDown
+			return 1
+		}
+		next, _, _ := callNextHookEx.Call(0, uintptr(code), action, uintptr(unsafe.Pointer(event)))
+		return next
+	})
+	module, _, _ := getModuleHandle.Call(0)
+	hook, _, err := setWindowsHookEx.Call(whMouseLL, callback, module, 0)
+	if hook == 0 {
+		return fmt.Errorf("No se pudo leer el botón lateral: %w", err)
+	}
+	defer unhookWindowsHookEx.Call(hook)
+
+	registered, _, _ := registerHotKey.Call(0, exitHotkeyID, ctrlShift|modNoRepeat, vkF9)
+	if registered != 0 {
+		defer unregisterHotKey.Call(0, exitHotkeyID)
+	}
+	fmt.Printf("Giro Mouse — Mouse%d para iniciar o parar\n", button)
+	fmt.Printf("Radio de %d px · %d vueltas por segundo\n", radius, speed)
+	fmt.Println("Coloca el cursor donde quieres que quede el centro y pulsa el botón lateral.")
+	if registered != 0 {
+		fmt.Println("Para salir, cierra esta ventana o usa Ctrl+Mayús+F9.")
+	} else {
+		fmt.Println("Para salir, cierra esta ventana.")
+	}
+
+	var active *orbit
+	var sequence uintptr
+	defer func() {
+		if active != nil {
+			active.stop()
+		}
+	}()
+
+	for {
+		result, _, lastErr := getMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
+		if int32(result) == -1 {
+			return fmt.Errorf("Falló la lectura de eventos de Windows: %w", lastErr)
+		}
+		if result == 0 || (msg.id == wmHotkey && msg.wParam == exitHotkeyID) {
+			return nil
+		}
+
+		switch msg.id {
+		case wmToggle:
+			if active != nil {
+				active.stop()
+				active = nil
+				fmt.Println("Giro detenido.")
+				continue
+			}
+			center := point{int32(msg.wParam), int32(msg.lParam)}
+			if !canMove(center, int32(radius)) {
+				fmt.Printf("Mueve el cursor al menos %d px del borde del área disponible e inténtalo otra vez.\n", radius+1)
+				continue
+			}
+			sequence++
+			active = &orbit{center: center, start: time.Now(), done: make(chan struct{})}
+			go active.scheduleFrames(thread, sequence)
+			fmt.Printf("Girando alrededor de (%d, %d).\n", center.x, center.y)
+		case wmFrame:
+			if active == nil || msg.wParam != sequence {
+				continue
+			}
+			active.queued.Store(false)
+			offset := orbitOffset(radius, speed, time.Since(active.start))
+			if !move(point{active.center.x + offset.x, active.center.y + offset.y}) {
+				active.stop()
+				active = nil
+				fmt.Println("Windows interrumpió el movimiento del cursor. Pulsa el botón lateral para reintentar.")
+			}
+		}
+	}
+}
+
+func (o *orbit) stop() {
+	close(o.done)
+	move(o.center)
+}
+
+func (o *orbit) scheduleFrames(thread, sequence uintptr) {
+	ticker := time.NewTicker(frameTime)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-o.done:
+			return
+		case <-ticker.C:
+			if o.queued.CompareAndSwap(false, true) {
+				ok, _, _ := postThreadMessage.Call(thread, wmFrame, sequence, 0)
+				if ok == 0 {
+					o.queued.Store(false)
+				}
+			}
+		}
+	}
+}
+
+func canMove(center point, radius int32) bool {
+	area := rect{center.x, center.y, center.x + 1, center.y + 1}
+	monitor, _, _ := monitorFromRect.Call(uintptr(unsafe.Pointer(&area)), 0)
+	if monitor == 0 {
+		return false
+	}
+	info := monitorInfo{size: uint32(unsafe.Sizeof(monitorInfo{}))}
+	ok, _, _ := getMonitorInfo.Call(monitor, uintptr(unsafe.Pointer(&info)))
+	if ok == 0 || !info.screen.containsOrbit(center, radius) {
+		return false
+	}
+	var clip rect
+	ok, _, _ = getClipCursor.Call(uintptr(unsafe.Pointer(&clip)))
+	return ok != 0 && clip.containsOrbit(center, radius)
+}
+
+func move(position point) bool {
+	ok, _, _ := setCursorPos.Call(uintptr(position.x), uintptr(position.y))
+	return ok != 0
+}
