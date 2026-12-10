@@ -9,6 +9,7 @@ import (
 const (
 	defaultRadius       = 14
 	defaultCameraRadius = 36
+	defaultOsuRadius    = 22
 	defaultSpeed        = 12
 	frameTime           = 4 * time.Millisecond
 )

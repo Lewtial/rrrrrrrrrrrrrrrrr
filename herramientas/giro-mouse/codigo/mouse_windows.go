@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	version       = "1.3"
+	version       = "1.4"
 	whMouseLL     = 14
 	wmXButtonDown = 0x020b
 	wmXButtonUp   = 0x020c
@@ -125,7 +125,10 @@ func main() {
 	button := flag.Int("boton", 4, "botón lateral, 4 o 5")
 	camera := flag.Bool("camara", false, "usar movimiento relativo para controlar la vista en un juego")
 	osu := flag.Bool("osu", false, "mover el cursor solo dentro de la ventana de osu!")
-	radius := flag.Int("radio", 0, "radio de 2 a 500 (por defecto, 14 en escritorio y 36 en cámara)")
+	radius := flag.Int("radio", 0, fmt.Sprintf(
+		"radio de 2 a 500 (por defecto, %d en escritorio, %d en cámara y %d en osu!)",
+		defaultRadius, defaultCameraRadius, defaultOsuRadius,
+	))
 	speed := flag.Int("vueltas", defaultSpeed, "vueltas por segundo, de 1 a 25")
 	flag.Parse()
 
@@ -138,9 +141,13 @@ func main() {
 	}
 
 	if *radius == 0 {
-		*radius = defaultRadius
-		if *camera {
+		switch selectedMode {
+		case cameraMode:
 			*radius = defaultCameraRadius
+		case osuMode:
+			*radius = defaultOsuRadius
+		default:
+			*radius = defaultRadius
 		}
 	}
 	if (*button != 4 && *button != 5) || *radius < 2 || *radius > 500 ||
