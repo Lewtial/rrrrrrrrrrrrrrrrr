@@ -1,2 +1,2 @@
 @echo off
-"%~dp0GiroMouse.exe" -boton 5
+"%~dp0GiroMouse-v1.1.exe" -boton 5

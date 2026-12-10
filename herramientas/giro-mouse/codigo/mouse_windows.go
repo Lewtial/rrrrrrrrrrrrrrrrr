@@ -13,6 +13,7 @@ import (
 )
 
 const (
+	version       = "1.1"
 	whMouseLL     = 14
 	wmXButtonDown = 0x020b
 	wmXButtonUp   = 0x020c
@@ -181,7 +182,7 @@ func run(button, radius, speed int, camera bool) error {
 	if registered != 0 {
 		defer unregisterHotKey.Call(0, exitHotkeyID)
 	}
-	fmt.Printf("Giro Mouse — Mouse%d para iniciar o parar\n", button)
+	fmt.Printf("Giro Mouse v%s — Mouse%d para iniciar o parar\n", version, button)
 	if camera {
 		fmt.Printf("Modo cámara · Radio de %d unidades de movimiento · %d vueltas por segundo\n", radius, speed)
 		fmt.Println("Entra al juego, apunta al centro del giro y pulsa el botón lateral.")
