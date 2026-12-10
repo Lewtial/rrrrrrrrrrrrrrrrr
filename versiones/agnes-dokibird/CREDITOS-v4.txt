@@ -1,0 +1,12 @@
+Doki bird bounty hunter outfit
+Modelo 3D de Kiddo Acosta (Hermes.Waterlow)
+https://sketchfab.com/Hermes.Waterlow
+https://sketchfab.com/3d-models/doki-bird-bounty-hunter-outfit-f1641bc9df874e109da5c18e5acf8b9a
+
+Licencia Creative Commons Atribución 4.0 Internacional
+https://creativecommons.org/licenses/by/4.0/
+
+Cambios realizados en esta versión
+Separación de las prendas del GLB, ajuste geométrico a Agnes Tachyon,
+transferencia de pesos y generación de las variantes con y sin chaqueta.
+Las texturas de ropa conservan el atlas del archivo de referencia.
