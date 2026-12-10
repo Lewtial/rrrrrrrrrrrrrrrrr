@@ -1,0 +1,19 @@
+GIRO MOUSE PARA OSU! v1.2 · Windows 10 y 11 de 64 bits
+
+1. Cierra cualquier otra ventana de Giro Mouse.
+2. Extrae GiroMouse-osu-v1.2-Windows-x64.zip y abre «osu - Mouse4.cmd»
+   o «osu - Mouse5.cmd». La consola mostrará «Modo osu!».
+3. En osu!, coloca el cursor donde quieras que quede el centro.
+4. Pulsa el botón lateral para que gire continuamente. Pulsa el mismo
+   botón para parar. El giro también se detiene al cambiar de ventana.
+
+Fuera de osu!, el botón lateral conserva su función habitual.
+Al volver al juego, pulsa el botón otra vez para iniciar el giro.
+
+El radio nominal es de 14 px y la velocidad es de 12 vueltas por segundo.
+Si el cursor del juego ignora el movimiento, desactiva Raw Input en las
+opciones de osu! y deja la sensibilidad del juego en 1×.
+
+Puedes ajustar el tamaño y la velocidad desde PowerShell en esta carpeta.
+
+    .\GiroMouse-osu-v1.2.exe -osu -boton 4 -radio 20 -vueltas 12

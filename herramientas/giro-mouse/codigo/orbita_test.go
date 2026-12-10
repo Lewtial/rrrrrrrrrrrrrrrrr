@@ -66,3 +66,20 @@ func TestCameraMotionReturnsToTheSameOffsetAfterAFullTurn(t *testing.T) {
 		t.Fatalf("la vuelta terminó en %v y empezó en %v", position, start)
 	}
 }
+
+func TestOsuModeIdentifiesTheGameExecutable(t *testing.T) {
+	for _, sample := range []struct {
+		path string
+		want bool
+	}{
+		{`C:\Users\player\AppData\Local\osu!\osu!.exe`, true},
+		{`D:\osu!\current\OSU!.EXE`, true},
+		{`C:\Users\player\osu!\Update.exe`, false},
+		{`C:\Tools\osu!-helper.exe`, false},
+		{"", false},
+	} {
+		if got := isOsuExecutable(sample.path); got != sample.want {
+			t.Errorf("isOsuExecutable(%q) = %v, se esperaba %v", sample.path, got, sample.want)
+		}
+	}
+}

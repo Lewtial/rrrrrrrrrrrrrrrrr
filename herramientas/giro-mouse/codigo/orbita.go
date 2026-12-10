@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"strings"
 	"time"
 )
 
@@ -32,8 +33,17 @@ func (o *relativeOrbit) step(next point) point {
 
 func (r rect) containsOrbit(center point, radius int32) bool {
 	margin := radius + 1
-	return center.x-margin >= r.left && center.x+margin < r.right &&
-		center.y-margin >= r.top && center.y+margin < r.bottom
+	return r.containsPoint(point{center.x - margin, center.y - margin}) &&
+		r.containsPoint(point{center.x + margin, center.y + margin})
+}
+
+func (r rect) containsPoint(p point) bool {
+	return p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom
+}
+
+func isOsuExecutable(path string) bool {
+	filename := path[strings.LastIndexAny(path, "/\\")+1:]
+	return strings.EqualFold(filename, "osu!.exe")
 }
 
 func orbitOffset(radius, speed int, elapsed time.Duration) point {

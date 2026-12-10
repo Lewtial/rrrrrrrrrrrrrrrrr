@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	version       = "1.1"
+	version       = "1.2"
 	whMouseLL     = 14
 	wmXButtonDown = 0x020b
 	wmXButtonUp   = 0x020c
@@ -27,7 +27,19 @@ const (
 	vkF9          = 0x78
 	inputMouse    = 0
 	mouseMove     = 0x0001
+	queryProcess  = 0x1000
+	windowsPath   = 32768
 )
+
+type mode int
+
+const (
+	desktopMode mode = iota
+	cameraMode
+	osuMode
+)
+
+var packagedMode = "escritorio"
 
 var (
 	user32                 = syscall.NewLazyDLL("user32.dll")
@@ -41,6 +53,9 @@ var (
 	setCursorPos           = user32.NewProc("SetCursorPos")
 	sendInput              = user32.NewProc("SendInput")
 	getForegroundWindow    = user32.NewProc("GetForegroundWindow")
+	getWindowProcessID     = user32.NewProc("GetWindowThreadProcessId")
+	getClientRect          = user32.NewProc("GetClientRect")
+	clientToScreen         = user32.NewProc("ClientToScreen")
 	getClipCursor          = user32.NewProc("GetClipCursor")
 	monitorFromRect        = user32.NewProc("MonitorFromRect")
 	getMonitorInfo         = user32.NewProc("GetMonitorInfoW")
@@ -52,6 +67,8 @@ var (
 	getCurrentThreadID     = kernel32.NewProc("GetCurrentThreadId")
 	setConsoleOutputCP     = kernel32.NewProc("SetConsoleOutputCP")
 	createMutex            = kernel32.NewProc("CreateMutexW")
+	openProcess            = kernel32.NewProc("OpenProcess")
+	queryProcessImage      = kernel32.NewProc("QueryFullProcessImageNameW")
 	closeHandle            = kernel32.NewProc("CloseHandle")
 )
 
@@ -99,6 +116,7 @@ type orbit struct {
 	done       chan struct{}
 	queued     atomic.Bool
 	foreground uintptr
+	camera     bool
 	relative   relativeOrbit
 }
 
@@ -106,9 +124,18 @@ func main() {
 	setConsoleOutputCP.Call(65001)
 	button := flag.Int("boton", 4, "botón lateral, 4 o 5")
 	camera := flag.Bool("camara", false, "usar movimiento relativo para controlar la vista en un juego")
+	osu := flag.Bool("osu", false, "mover el cursor solo dentro de la ventana de osu!")
 	radius := flag.Int("radio", 0, "radio de 2 a 500 (por defecto, 14 en escritorio y 36 en cámara)")
 	speed := flag.Int("vueltas", defaultSpeed, "vueltas por segundo, de 1 a 25")
 	flag.Parse()
+
+	selectedMode := desktopMode
+	switch {
+	case *camera:
+		selectedMode = cameraMode
+	case *osu || packagedMode == "osu":
+		selectedMode = osuMode
+	}
 
 	if *radius == 0 {
 		*radius = defaultRadius
@@ -117,13 +144,13 @@ func main() {
 		}
 	}
 	if (*button != 4 && *button != 5) || *radius < 2 || *radius > 500 ||
-		*speed < 1 || *speed > 25 || flag.NArg() != 0 {
-		fmt.Println("Usa un botón, radio y velocidad válidos.")
+		*speed < 1 || *speed > 25 || flag.NArg() != 0 || (*camera && *osu) {
+		fmt.Println("Usa un modo, botón, radio y velocidad válidos.")
 		flag.PrintDefaults()
 		os.Exit(2)
 	}
 
-	if err := run(*button, *radius, *speed, *camera); err != nil {
+	if err := run(*button, *radius, *speed, selectedMode); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		fmt.Println("Presiona Enter para cerrar.")
 		fmt.Scanln()
@@ -131,7 +158,7 @@ func main() {
 	}
 }
 
-func run(button, radius, speed int, camera bool) error {
+func run(button, radius, speed int, selectedMode mode) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
@@ -162,11 +189,17 @@ func run(button, radius, speed int, camera bool) error {
 	callback := syscall.NewCallback(func(code int32, action uintptr, event *mouseHookInfo) uintptr {
 		if code == 0 && (action == wmXButtonDown || action == wmXButtonUp) &&
 			event.flags&injectedMouse == 0 && int(event.data>>16) == button-3 {
-			if action == wmXButtonDown && !buttonDown {
-				postThreadMessage.Call(thread, wmToggle, uintptr(event.position.x), uintptr(event.position.y))
+			if buttonDown {
+				buttonDown = action == wmXButtonDown
+				return 1
 			}
-			buttonDown = action == wmXButtonDown
-			return 1
+			if action == wmXButtonDown && (selectedMode != osuMode || osuUnderPointer(event.position)) {
+				posted, _, _ := postThreadMessage.Call(thread, wmToggle, uintptr(event.position.x), uintptr(event.position.y))
+				if posted != 0 {
+					buttonDown = true
+					return 1
+				}
+			}
 		}
 		next, _, _ := callNextHookEx.Call(0, uintptr(code), action, uintptr(unsafe.Pointer(event)))
 		return next
@@ -183,10 +216,14 @@ func run(button, radius, speed int, camera bool) error {
 		defer unregisterHotKey.Call(0, exitHotkeyID)
 	}
 	fmt.Printf("Giro Mouse v%s — Mouse%d para iniciar o parar\n", version, button)
-	if camera {
+	switch selectedMode {
+	case cameraMode:
 		fmt.Printf("Modo cámara · Radio de %d unidades de movimiento · %d vueltas por segundo\n", radius, speed)
 		fmt.Println("Entra al juego, apunta al centro del giro y pulsa el botón lateral.")
-	} else {
+	case osuMode:
+		fmt.Printf("Modo osu! · Radio de %d px · %d vueltas por segundo\n", radius, speed)
+		fmt.Println("Coloca el cursor dentro de osu! y pulsa el botón lateral para girar sin pausa.")
+	default:
 		fmt.Printf("Modo escritorio · Radio de %d px · %d vueltas por segundo\n", radius, speed)
 		fmt.Println("Coloca el cursor donde quieres que quede el centro y pulsa el botón lateral.")
 	}
@@ -223,20 +260,35 @@ func run(button, radius, speed int, camera bool) error {
 			}
 			center := point{int32(msg.wParam), int32(msg.lParam)}
 			var foreground uintptr
-			if camera {
+			switch selectedMode {
+			case cameraMode:
 				foreground, _, _ = getForegroundWindow.Call()
 				if foreground == 0 {
 					fmt.Println("Enfoca la ventana del juego y vuelve a pulsar el botón lateral.")
 					continue
 				}
-			} else if !canMove(center, int32(radius)) {
-				fmt.Printf("Mueve el cursor al menos %d px del borde del área disponible e inténtalo otra vez.\n", radius+1)
-				continue
+			case osuMode:
+				foreground, _, _ = getForegroundWindow.Call()
+				if !isOsuWindow(foreground) {
+					continue
+				}
+				if !clientBounds(foreground).containsOrbit(center, int32(radius)) || !canMove(center, int32(radius)) {
+					fmt.Printf("Coloca el centro al menos a %d px de los bordes y vuelve a pulsar.\n", radius+1)
+					continue
+				}
+			default:
+				if !canMove(center, int32(radius)) {
+					fmt.Printf("Mueve el cursor al menos %d px del borde del área disponible e inténtalo otra vez.\n", radius+1)
+					continue
+				}
 			}
 			sequence++
-			active = &orbit{center: center, start: time.Now(), done: make(chan struct{}), foreground: foreground}
+			active = &orbit{
+				center: center, start: time.Now(), done: make(chan struct{}),
+				foreground: foreground, camera: selectedMode == cameraMode,
+			}
 			go active.scheduleFrames(thread, sequence)
-			if camera {
+			if selectedMode == cameraMode {
 				fmt.Println("Giro de cámara activado.")
 			} else {
 				fmt.Printf("Girando alrededor de (%d, %d).\n", center.x, center.y)
@@ -247,7 +299,7 @@ func run(button, radius, speed int, camera bool) error {
 			}
 			active.queued.Store(false)
 			offset := orbitOffset(radius, speed, time.Since(active.start))
-			if camera {
+			if active.foreground != 0 {
 				foreground, _, _ := getForegroundWindow.Call()
 				if foreground != active.foreground {
 					active.stop()
@@ -255,6 +307,12 @@ func run(button, radius, speed int, camera bool) error {
 					fmt.Println("Giro detenido al cambiar de ventana.")
 					continue
 				}
+			}
+			if selectedMode == osuMode && !clientBounds(active.foreground).containsOrbit(active.center, int32(radius)) {
+				active.stop()
+				active = nil
+				fmt.Println("Giro detenido al cambiar el área de osu!.")
+				continue
 			}
 			if !active.move(offset) {
 				active.stop()
@@ -273,7 +331,7 @@ func (o *orbit) stop() {
 }
 
 func (o *orbit) move(offset point) bool {
-	if o.foreground == 0 {
+	if !o.camera {
 		return move(point{o.center.x + offset.x, o.center.y + offset.y})
 	}
 	delta := o.relative.step(offset)
@@ -283,6 +341,48 @@ func (o *orbit) move(offset point) bool {
 	event := input{kind: inputMouse, mouse: mouseInput{x: delta.x, y: delta.y, flags: mouseMove}}
 	count, _, _ := sendInput.Call(1, uintptr(unsafe.Pointer(&event)), unsafe.Sizeof(event))
 	return count == 1
+}
+
+func osuUnderPointer(position point) bool {
+	window, _, _ := getForegroundWindow.Call()
+	return isOsuWindow(window) && clientBounds(window).containsPoint(position)
+}
+
+func isOsuWindow(window uintptr) bool {
+	if window == 0 {
+		return false
+	}
+	var pid uint32
+	getWindowProcessID.Call(window, uintptr(unsafe.Pointer(&pid)))
+	if pid == 0 {
+		return false
+	}
+	process, _, _ := openProcess.Call(queryProcess, 0, uintptr(pid))
+	if process == 0 {
+		return false
+	}
+	defer closeHandle.Call(process)
+
+	path := make([]uint16, windowsPath)
+	size := uint32(len(path))
+	ok, _, _ := queryProcessImage.Call(process, 0, uintptr(unsafe.Pointer(&path[0])), uintptr(unsafe.Pointer(&size)))
+	return ok != 0 && isOsuExecutable(syscall.UTF16ToString(path[:size]))
+}
+
+func clientBounds(window uintptr) rect {
+	var bounds rect
+	ok, _, _ := getClientRect.Call(window, uintptr(unsafe.Pointer(&bounds)))
+	if ok == 0 {
+		return rect{}
+	}
+	topLeft := point{bounds.left, bounds.top}
+	bottomRight := point{bounds.right, bounds.bottom}
+	first, _, _ := clientToScreen.Call(window, uintptr(unsafe.Pointer(&topLeft)))
+	last, _, _ := clientToScreen.Call(window, uintptr(unsafe.Pointer(&bottomRight)))
+	if first == 0 || last == 0 {
+		return rect{}
+	}
+	return rect{topLeft.x, topLeft.y, bottomRight.x, bottomRight.y}
 }
 
 func (o *orbit) scheduleFrames(thread, sequence uintptr) {
