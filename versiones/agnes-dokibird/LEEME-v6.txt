@@ -1,0 +1,51 @@
+ATUENDO ORIGINAL DE DOKIBIRD · Ajuste v6 para Agnes Tachyon
+
+Contenido
+
+• Atuendo-Dokibird-Agnes.unitypackage contiene el instalador y toda la ropa.
+• Atuendo-Dokibird.blend contiene las prendas editables con un rig de ajuste.
+• Vista-previa.jpg muestra el conjunto con y sin chaqueta.
+
+Instalación en Unity para VRChat PC
+
+1. Si ya usas la v4 o v5, selecciona la raíz de Agnes y abre Tools → Agnes
+   Dokibird → Restaurar malla corporal. Quita el grupo Dokibird - Atuendo
+   anterior de la jerarquía.
+2. Importa Atuendo-Dokibird-Agnes.unitypackage en el proyecto de Agnes.
+3. Selecciona la raíz de Agnes en la jerarquía o en Prefab Mode y abre
+   Tools → Agnes Dokibird → Instalar en avatar seleccionado.
+4. Desactiva las prendas anteriores que cubran las mismas zonas. Conserva
+   activo Milltina_body, donde queda instalado el conjunto.
+5. Selecciona el atuendo y usa Tools → Agnes Dokibird → Alternar vista de
+   chaqueta para cambiar de variante en el editor.
+
+Interruptor de chaqueta en VRChat
+
+El instalador genera los clips Con chaqueta y Sin chaqueta y el controlador
+Dokibird Chaqueta FX en Assets/AgnesDokibird/Generado. Combina la capa con
+el FX del avatar, por ejemplo con Modular Avatar Merge Animator en modo FX.
+En Expression Parameters, registra Dokibird_Chaqueta como Bool con valor
+inicial True y vincula una entrada Toggle en el menú de expresiones.
+La v6 mantiene ese parámetro y las rutas de las prendas.
+
+Prueba de movimiento
+
+La v4 mostraba intersecciones en ambas variantes del torso. La v5 retoca
+la camisa, el pañuelo y los costados de la chaqueta y cubre una zona
+adicional de piel debajo de ambas variantes. La cobertura se aplica a
+una copia local del cuerpo y se puede revertir con Restaurar malla corporal.
+
+V6 corrige los pesos de las correas de los tobillos. En V5 algunos
+vértices seguían la bota contraria y la correa se estiraba entre ambas.
+Cada correa sigue ahora su propia bota. Se conservan las hebillas y las
+espuelas. El arreglo se comprobó en 114 poses de caminata y giros.
+
+Se revisaron 78 poses y 36 variantes, con caminata, flexión del pie,
+giro e inclinación del torso y elevación de los brazos. Con ambas
+variantes de ropa y la cobertura instalada se registraron cero cruces
+de piel en las zonas evaluadas del torso y las botas. La prueba se hizo
+en Blender con el rig de Agnes. Queda pendiente comprobar el controlador
+y las físicas reales dentro de VRChat.
+
+El atuendo usa las mallas y texturas del GLB compartido. La licencia y la
+autoría del modelo figuran en CREDITOS.txt.
