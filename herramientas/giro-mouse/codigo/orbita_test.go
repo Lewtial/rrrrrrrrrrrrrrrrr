@@ -126,7 +126,7 @@ func TestOrbitCenterFollowsMouseMotionWithoutCountingTheOrbit(t *testing.T) {
 		t.Fatalf("un movimiento pendiente desplazó el centro: %v", o.center)
 	}
 	o.follow(point{500, 0}, centers)
-	if o.center != (point{176, 23}) || !(rect{0, 0, 200, 200}).containsOrbit(o.center, defaultOsuRadius) {
+	if o.center != (point{centers.right - 1, centers.top}) || !(rect{0, 0, 200, 200}).containsOrbit(o.center, defaultOsuRadius) {
 		t.Fatalf("el círculo completo debe caber dentro de la ventana: %v", o.center)
 	}
 }

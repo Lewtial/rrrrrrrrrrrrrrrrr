@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	version       = "1.5"
+	version       = "1.6"
 	whMouseLL     = 14
 	wmXButtonDown = 0x020b
 	wmXButtonUp   = 0x020c

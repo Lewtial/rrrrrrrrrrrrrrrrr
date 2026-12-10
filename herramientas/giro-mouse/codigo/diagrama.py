@@ -63,7 +63,8 @@ ax.plot([-radius, -radius], [-radius, diameter_y], ls=":", color=muted, lw=1)
 ax.plot([radius, radius], [-radius, diameter_y], ls=":", color=muted, lw=1)
 ax.annotate("", xy=(radius, diameter_y), xytext=(-radius, diameter_y),
             arrowprops={"arrowstyle": "<->", "color": ink, "lw": 1.35})
-ax.text(0, diameter_y - 2, f"Diámetro nominal · {2 * radius} px", color=ink, ha="center", fontsize=12)
+ax.text(0, diameter_y - 1.2, f"Diámetro nominal · {2 * radius} px",
+        color=ink, ha="center", va="top", fontsize=12)
 
 fig.text(0.10, 0.103, f"{speed} vueltas por segundo", color=cyan, fontsize=14, weight="bold")
 fig.text(0.10, 0.063, f"≈ {1000 / speed:.0f} ms por vuelta · El radio fluctúa alrededor de 1 px",

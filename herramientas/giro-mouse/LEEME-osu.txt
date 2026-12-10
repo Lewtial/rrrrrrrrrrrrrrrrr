@@ -1,8 +1,8 @@
-l4d2center v1.5 para osu! · Windows 10 y 11 de 64 bits
+l4d2center v1.6 para osu! · Windows 10 y 11 de 64 bits
 
 1. Cierra cualquier versión anterior de Giro Mouse o l4d2center.
-2. Extrae l4d2center-osu-v1.5-Windows-x64.zip y abre «osu - Mouse4.cmd»
-   o «osu - Mouse5.cmd». La consola mostrará «l4d2center v1.5 — Modo osu!».
+2. Extrae l4d2center-osu-v1.6-Windows-x64.zip y abre «osu - Mouse4.cmd»
+   o «osu - Mouse5.cmd». La consola mostrará «l4d2center v1.6 — Modo osu!».
 3. En osu!, coloca el cursor donde quieras que quede el centro. En modo
    ventana puedes ver la consola mientras pruebas dentro del juego.
 4. Pulsa el botón lateral para que gire continuamente. Pulsa el mismo
@@ -14,11 +14,11 @@ La consola muestra «osu! detectado» al reconocer el juego, y «Mouse4
 detectado» o «Mouse5 detectado» al leer el botón. Si detecta el botón
 alternativo, indica cuál acceso debes abrir.
 
-El radio nominal es de 22 px, con 44 px de diámetro y 12 vueltas por segundo.
-El diagrama compara el círculo actual con el anterior de 14 px de radio.
+El radio nominal es de 39 px, con 78 px de diámetro y 12 vueltas por segundo.
+El diagrama compara el círculo actual con el anterior de 22 px de radio.
 Si el cursor del juego ignora el movimiento, desactiva Raw Input en las
 opciones de osu! y deja la sensibilidad del juego en 1×.
 
 Puedes ajustar el tamaño y la velocidad desde PowerShell en esta carpeta.
 
-    .\l4d2center.exe -osu -boton 4 -radio 26 -vueltas 12
+    .\l4d2center.exe -osu -boton 4 -radio 39 -vueltas 12
