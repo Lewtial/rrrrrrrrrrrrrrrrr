@@ -1,5 +1,11 @@
 ATUENDO ORIGINAL DE DOKIBIRD · Ajuste v6 para Agnes Tachyon
 
+Si tu avatar ya tiene importada la v6 y el cuerpo se llama
+Milltina_body.001, importa Actualizacion-Instalador-Dokibird-v6.1.unitypackage
+para actualizar el instalador. Selecciona tu avatar en Hierarchy y abre
+Tools → Agnes Dokibird → Instalar en avatar seleccionado. El instalador
+acepta sufijos numéricos y comprueba la topología de la malla corporal.
+
 Contenido
 
 • Atuendo-Dokibird-Agnes.unitypackage contiene el instalador y toda la ropa.
